@@ -1,1041 +1,660 @@
-/**
- * ============================================================
- *  PREMIUM PORTFOLIO — Single File React App
- *  Stack: React 18 + GSAP (ScrollTrigger) + Lenis
- *
- *  INSTALL:
- *    npm create vite@latest portfolio -- --template react
- *    cd portfolio
- *    npm install gsap lenis
- *
- *  Then replace src/App.jsx with this file.
- *  Add to src/index.css (or import a reset):
- *    * { margin: 0; padding: 0; box-sizing: border-box; }
- *    body { background: #0a0a0a; cursor: none; overflow-x: hidden; }
- *
- *  Google Fonts — add to index.html <head>:
- *  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet"/>
- * ============================================================
- */
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import Lenis from 'lenis'
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Download,
+  FileText,
+  Mail,
+  MapPin,
+} from 'lucide-react'
+import './App.css'
 
-import { useEffect, useRef, useState, useCallback } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
+gsap.registerPlugin(ScrollTrigger)
 
-gsap.registerPlugin(ScrollTrigger);
+const FoundryScene = lazy(() => import('./components/FoundryScene.jsx'))
 
-
-const DATA = {
-  name: "</SHUBHAM>",
-  surname: "SAINI",
-  role: " ",
-  tag: "Available for work · 2026",
-  heroDesc:
-    "Frontend developer & <em>creative technologist</em> crafting digital experiences at the intersection of design and engineering.",
-  stats: [
-    { val: "1st", lab: "Year B.Tech" },
-    { val: "8+", lab: "Cgpa" },
-    { val: "3", lab: "Community Roles" },
-  ],
-  aboutParas: [
-    "I'm a <strong>Computer Engineering</strong> undergrad at Shri Vishwakarma Skill University based in Delhi NCR region. I specialize in building highly interactive and visually engaging web experiences , focusing primarily on React , React Native and briging modern UI UX designs to life. <br> Outside of pushing code, I'm highly active in my campus tech ecosystem - serving as a <strong>Google Student Ambassador</strong> and a core tech team member for <strong>TEDxSVSU.</strong> <br> Whether I'm building real world projects, tackling complex DSA problems in C++ , or experimenting with GSAP animations , I'm always looking to push my technical boundaries. <br> I am currently  seeking <strong>Frontend Development internship </strong> where i can collaborate with driven teams , bridge the gap between design and engineering , and build digital products that users actually love to experience ",
-  ],
-  projects: [
-    {
-      name: "MediBuddy",
-      tags: ["React", "FastAPI", "AI" , "Taliwind"],
-      desc: "AI-powered pharmacogenomics platform analyzing VCF files to generate personalized drug safety recommendations.",
-      link: "https://medi-buddyy.netlify.app/",
-      accent: "#ccff00",
-      bg: "#0f120a",
-      letter: "M",
-    },
-    {
-      name: "TEDxSVSU",
-      tags: ["HTML" , "CSS" , "JS" , "VENTA JS"],
-      desc: "Official landing page for TEDxSVSU ",
-      link: "https://tedxsvsu.in/",
-      accent: "#ff4500",
-      bg: "#120a0a",
-      letter: "SVSU",
-    },
-  ],
-  skills: [
-    "REACT","PYTHON", "C/C++" , "HTML" , "CSS" , "JavaScript",
-    "GSAP", "TAILWIND", "FASTAPI", "Google Cloud"
-  ],
-  email: "shubham.saini.dev.cse@gmail.com", // ✏️ your email
-  social: [
-    { label: "GitHub",   href: "https://github.com/shubhamsaini-commits" }, // ✏️ your links
-    { label: "LinkedIn", href: "www.linkedin.com/in/shubham-saini-630502379" },
-    { label: "Instagram",  href: "https://www.instagram.com/shubham_commits?igsh=MWtuMDNva2dncDZreA==" }
-  ],
-};
-
-/* ============================================================
-   STYLES  (injected into <head> once)
-   ============================================================ */
-const CSS = `
-  :root {
-    --bg: #0a0a0a;
-    --surface: #111;
-    --border: rgba(245,245,245,0.07);
-    --text: #f5f5f5;
-    --muted: rgba(245,245,245,0.38);
-    --accent: #ccff00;
-    --glass: rgba(10,10,10,0.78);
-    --fh: 'Syne', sans-serif;
-    --fb: 'DM Sans', sans-serif;
-  }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--fb);
-    overflow-x: hidden;
-    cursor: none;
-  }
-  a { color: inherit; text-decoration: none; }
-  img { display: block; width: 100%; object-fit: cover; }
-  ::selection { background: var(--accent); color: #000; }
-
-  /* ── CURSOR ── */
-  .c-dot {
-    position: fixed; width: 8px; height: 8px;
-    background: var(--accent); border-radius: 50%;
-    pointer-events: none; z-index: 9999;
-    transform: translate(-50%,-50%);
-    mix-blend-mode: difference;
-    transition: width .18s, height .18s;
-  }
-  .c-ring {
-    position: fixed; width: 36px; height: 36px;
-    border: 1.5px solid var(--accent); border-radius: 50%;
-    pointer-events: none; z-index: 9998;
-    transform: translate(-50%,-50%);
-    opacity: .55;
-    transition: width .28s cubic-bezier(.23,1,.32,1),
-                height .28s cubic-bezier(.23,1,.32,1), opacity .28s;
-  }
-  .cursor-grow .c-dot { width: 54px; height: 54px; }
-  .cursor-grow .c-ring { opacity: 0; width: 62px; height: 62px; }
-
-  /* ── LOADER ── */
-  .loader {
-    position: fixed; inset: 0; background: #0a0a0a;
-    z-index: 8000; display: flex; align-items: center;
-    justify-content: center; flex-direction: column; gap: 20px;
-  }
-  .loader-num {
-    font-family: var(--fh);
-    font-size: clamp(64px,12vw,136px);
-    font-weight: 800; letter-spacing: -4px; line-height: 1;
-  }
-  .loader-track {
-    width: 200px; height: 1px;
-    background: rgba(255,255,255,0.1);
-  }
-  .loader-fill {
-    height: 100%; width: 0%;
-    background: var(--accent);
-    transition: width .05s linear;
-  }
-
-  /* ── NAV ── */
-  .nav {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 500;
-    padding: 20px 5vw;
-    display: flex; align-items: center; justify-content: space-between;
-    background: var(--glass);
-    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid var(--border);
-    transform: translateY(-100%);
-  }
-  .nav-logo {
-    font-family: var(--fh); font-size: 18px;
-    font-weight: 800; letter-spacing: -.5px;
-  }
-  .nav-logo em { color: var(--accent); font-style: normal; }
-  .nav-links { display: flex; gap: 28px; }
-  .nav-links a {
-    font-size: 12px; font-weight: 500;
-    letter-spacing: .1em; text-transform: uppercase;
-    color: var(--muted); transition: color .2s;
-  }
-  .nav-links a:hover { color: var(--text); }
-  .nav-cta {
-    font-family: var(--fh); font-size: 12px; font-weight: 700;
-    letter-spacing: .1em; text-transform: uppercase;
-    padding: 9px 22px;
-    border: 1.5px solid var(--accent); color: var(--accent);
-    border-radius: 2px; cursor: none;
-    transition: background .2s, color .2s;
-  }
-  .nav-cta:hover { background: var(--accent); color: #000; }
-
-  /* ── HERO ── */
-  .hero {
-    min-height: 100svh; display: flex;
-    flex-direction: column; justify-content: flex-end;
-    /* padding-top pushes content clear of the fixed nav (~72px tall) */
-    padding: 96px 5vw 8vh; position: relative; overflow: hidden;
-  }
-  .hero-noise {
-    position: absolute; inset: 0; opacity: .032; pointer-events: none;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    background-size: 200px;
-  }
-  .hero-orb {
-    position: absolute; border-radius: 50%;
-    filter: blur(110px); pointer-events: none;
-  }
-  .orb-1 {
-    width: 600px; height: 600px;
-    background: radial-gradient(circle, rgba(204,255,0,.16) 0%, transparent 70%);
-    top: -160px; right: -80px;
-  }
-  .orb-2 {
-    width: 380px; height: 380px;
-    background: radial-gradient(circle, rgba(255,69,0,.11) 0%, transparent 70%);
-    bottom: 80px; left: -60px;
-  }
-  .hero-tag {
-    font-size: 11px; font-weight: 500;
-    letter-spacing: .22em; text-transform: uppercase;
-    color: var(--accent); margin-bottom: 22px;
-    opacity: 0; transform: translateY(18px);
-  }
-  .hero-headline {
-    font-family: var(--fh);
-    font-size: clamp(36px, 9.5vw, 156px);
-    font-weight: 800; line-height: .92; letter-spacing: -2px;
-  }
-  .hero-line { overflow: hidden; display: block; }
-  .hero-word { display: inline-block; transform: translateY(110%); }
-  .hero-bottom {
-    margin-top: 30px;
-    display: flex; align-items: flex-end;
-    justify-content: space-between; gap: 20px;
-  }
-  .hero-desc {
-    max-width: 360px; color: var(--muted);
-    font-size: clamp(14px,1.05vw,16px); line-height: 1.8;
-    opacity: 0; transform: translateY(18px);
-  }
-  .hero-desc em { color: var(--text); font-style: normal; font-weight: 500; }
-  .hero-scroll {
-    display: flex; flex-direction: column;
-    align-items: center; gap: 10px; opacity: 0;
-  }
-  .hero-scroll span {
-    font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
-    color: var(--muted); writing-mode: vertical-rl;
-  }
-  .scroll-line {
-    width: 1px; height: 56px;
-    background: linear-gradient(to bottom, var(--accent), transparent);
-    animation: pulse 1.6s ease-in-out infinite;
-  }
-  @keyframes pulse {
-    0%,100% { transform: scaleY(1); opacity: 1; }
-    50% { transform: scaleY(.55); opacity: .35; }
-  }
-
-  /* ── ABOUT ── */
-  .about { padding: 0 5vw; background: var(--bg); }
-  .about-grid {
-    display: grid; grid-template-columns: 1fr 1fr;
-    min-height: 150vh;
-  }
-  .about-left {
-    position: sticky; top: 0; height: 100vh;
-    display: flex; flex-direction: column;
-    justify-content: center; padding-right: 8vw;
-  }
-  .eyebrow {
-    font-size: 11px; letter-spacing: .22em;
-    text-transform: uppercase; color: var(--accent);
-    margin-bottom: 16px;
-  }
-  .section-title {
-    font-family: var(--fh);
-    font-size: clamp(34px,4.5vw,66px);
-    font-weight: 800; line-height: .98; letter-spacing: -2px;
-  }
-  .about-ghost {
-    font-family: var(--fh);
-    font-size: clamp(80px,13vw,190px);
-    font-weight: 800; color: transparent;
-    -webkit-text-stroke: 1px rgba(245,245,245,0.055);
-    line-height: 1; margin-top: 18px; letter-spacing: -6px;
-    user-select: none;
-  }
-  .about-right {
-    padding: 14vh 0 10vh;
-    display: flex; flex-direction: column;
-    gap: 36px; justify-content: center;
-  }
-  .about-para {
-    font-size: clamp(15px,1.2vw,18px);
-    line-height: 1.85; color: var(--muted);
-  }
-  .about-para strong { color: var(--accent); font-weight: 600; }
-  .about-divider { width: 36px; height: 1px; background: var(--border); }
-  .stats { display: flex; gap: 36px; }
-  .stat-val {
-    font-family: var(--fh); font-size: 34px;
-    font-weight: 800; letter-spacing: -1px;
-  }
-  .stat-lab {
-    font-size: 11px; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--muted); margin-top: 4px;
-  }
-
-  /* ── PROJECTS ── */
-  .projects-outer { height: 280vh; }
-  .projects-sticky {
-    position: sticky; top: 0; height: 100vh;
-    overflow: hidden; display: flex;
-    flex-direction: column; justify-content: center;
-  }
-  .projects-header {
-    padding: 0 5vw; margin-bottom: 36px;
-    display: flex; align-items: flex-end; justify-content: space-between;
-  }
-  .proj-count {
-    font-family: var(--fh); font-size: 13px;
-    color: var(--muted); letter-spacing: .05em;
-  }
-  .proj-count strong { color: var(--text); }
-  .projects-track {
-    display: flex; gap: 24px;
-    padding: 0 5vw; will-change: transform;
-  }
-  .proj-card {
-    flex: 0 0 clamp(290px,34vw,500px);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px; overflow: hidden;
-    cursor: none;
-    transition: border-color .3s;
-  }
-  .proj-card:hover { border-color: rgba(204,255,0,.28); }
-  .proj-img {
-    height: 250px; overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .proj-letter {
-    font-family: var(--fh); font-weight: 800;
-    font-size: clamp(60px,8vw,110px); letter-spacing: -4px;
-    color: transparent; transition: transform .5s cubic-bezier(.23,1,.32,1);
-    user-select: none;
-  }
-  .proj-card:hover .proj-letter { transform: scale(1.08); }
-  .proj-body { padding: 22px 26px 26px; }
-  .proj-tags { display: flex; gap: 7px; margin-bottom: 12px; flex-wrap: wrap; }
-  .proj-tag {
-    font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
-    padding: 3px 9px; border: 1px solid var(--border);
-    border-radius: 2px; color: var(--muted);
-  }
-  .proj-name {
-    font-family: var(--fh);
-    font-size: clamp(20px,2.2vw,30px);
-    font-weight: 800; letter-spacing: -1px; margin-bottom: 10px;
-    transition: transform .28s, skew .28s;
-    display: inline-block;
-  }
-  .proj-card:hover .proj-name { transform: skewX(-5deg); }
-  .proj-desc {
-    font-size: 13px; color: var(--muted);
-    line-height: 1.7; margin-bottom: 18px;
-  }
-  .proj-link {
-    font-size: 11px; font-weight: 700;
-    letter-spacing: .12em; text-transform: uppercase;
-    color: var(--accent); display: inline-flex;
-    align-items: center; gap: 7px;
-  }
-  .proj-link::after { content: '→'; transition: transform .2s; }
-  .proj-card:hover .proj-link::after { transform: translateX(5px); }
-
-  /* ── SKILLS MARQUEE ── */
-  .skills { overflow: hidden; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-  .marquee-row { display: flex; overflow: hidden; max-width: 100vw; }
-  .marquee-row + .marquee-row { border-top: 1px solid var(--border); }
-  .marquee-track { display: flex; will-change: transform; flex-shrink: 0; }
-  .m-item {
-    font-family: var(--fh);
-    font-size: clamp(22px,5.5vw,76px);
-    font-weight: 800; letter-spacing: -2px;
-    padding: 12px 36px; white-space: nowrap;
-    color: transparent;
-    -webkit-text-stroke: 1px rgba(245,245,245,0.16);
-    transition: color .22s, -webkit-text-stroke .22s;
-    cursor: none;
-    display: inline-flex; align-items: center; gap: 36px;
-  }
-  .m-item:hover {
-    color: var(--accent);
-    -webkit-text-stroke: 1px transparent;
-  }
-  .m-dot {
-    display: inline-block; width: 9px; height: 9px;
-    background: var(--accent); border-radius: 50%; flex-shrink: 0;
-  }
-
-  /* ── CONTACT ── */
-  .contact {
-    position: relative; z-index: 2;
-    background: var(--bg);
-    padding: 120px 5vw 80px; overflow: hidden;
-  }
-  .contact-orb {
-    position: absolute; width: 800px; height: 800px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(204,255,0,.08) 0%, transparent 65%);
-    top: 50%; left: 50%; transform: translate(-50%,-50%);
-    pointer-events: none;
-  }
-  .contact-big {
-    font-family: var(--fh);
-    font-size: clamp(46px,10.5vw,168px);
-    font-weight: 800; line-height: .87; letter-spacing: -5px;
-    position: relative;
-  }
-  .contact-line { overflow: hidden; display: block; }
-  .contact-word { display: inline-block; }
-  .contact-accent { color: var(--accent); }
-  .contact-row {
-    margin-top: 60px; padding-top: 40px;
-    border-top: 1px solid var(--border);
-    display: flex; align-items: flex-start;
-    justify-content: space-between; flex-wrap: wrap; gap: 36px;
-  }
-  .contact-left { display: flex; flex-direction: column; gap: 18px; }
-  .mag-btn {
-    position: relative; display: inline-flex;
-    align-items: center; gap: 11px;
-    padding: 15px 34px;
-    background: var(--accent); color: #000;
-    font-family: var(--fh); font-size: 13px;
-    font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
-    border-radius: 2px; cursor: none; overflow: hidden;
-    transition: filter .2s;
-  }
-  .mag-btn:hover { filter: brightness(1.12); }
-  .social-row { display: flex; gap: 18px; flex-wrap: wrap; }
-  .soc-link {
-    font-size: 11px; font-weight: 600;
-    letter-spacing: .15em; text-transform: uppercase;
-    color: var(--muted);
-    border-bottom: 1px solid transparent;
-    transition: color .2s, border-color .2s;
-    padding-bottom: 2px;
-  }
-  .soc-link:hover { color: var(--accent); border-color: var(--accent); }
-  .contact-right { max-width: 340px; }
-  .contact-right p { font-size: 14px; color: var(--muted); line-height: 1.8; }
-  .contact-right strong { color: var(--text); }
-  .footer-bar {
-    margin-top: 80px; padding-top: 22px;
-    border-top: 1px solid var(--border);
-    display: flex; align-items: center;
-    justify-content: space-between; flex-wrap: wrap; gap: 14px;
-  }
-  .footer-copy { font-size: 11px; color: var(--muted); letter-spacing: .05em; }
-  .footer-top {
-    font-family: var(--fh); font-size: 11px; font-weight: 700;
-    letter-spacing: .14em; text-transform: uppercase;
-    color: var(--muted); transition: color .2s;
-    cursor: none;
-  }
-  .footer-top:hover { color: var(--accent); }
-
-  /* ── RESPONSIVE ── */
-  @media (max-width: 768px) {
-    .about-grid { grid-template-columns: 1fr; }
-    .about-left { position: relative; height: auto; padding: 60px 0 20px; }
-    .about-right { padding: 0 0 60px; }
-    .nav-links { display: none; }
-    .hero-scroll { display: none; }
-    /* on mobile: stack from top instead of pinning to bottom */
-    .hero {
-      padding-top: 100px;
-      justify-content: center;
-      min-height: 100svh;
-    }
-    .hero-bottom { margin-top: 24px; flex-direction: column; align-items: flex-start; }
-    /* projects: disable horizontal scroll, stack vertically */
-    .projects-outer { height: auto; }
-    .projects-sticky { position: relative; height: auto; overflow: visible; }
-    .projects-track { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-    .projects-track::-webkit-scrollbar { display: none; }
-    .proj-card { flex: 0 0 80vw; }
-    /* marquee: smaller text + tighter gap on mobile */
-    .m-item { font-size: clamp(18px,6vw,32px); padding: 8px 20px; gap: 20px; letter-spacing: -1px; }
-    .m-dot { width: 6px; height: 6px; }
-    .contact-row { flex-direction: column; }
-    .contact-big { letter-spacing: -2px; }
-    .mag-btn { font-size: 11px; padding: 12px 22px; }
-  }
-`;
-function useGlobalStyles() {
-  useEffect(() => {
-    const id = "portfolio-styles";
-    if (document.getElementById(id)) return;
-    const tag = document.createElement("style");
-    tag.id = id;
-    tag.textContent = CSS;
-    document.head.appendChild(tag);
-    // Google Fonts
-    const fontId = "portfolio-fonts";
-    if (!document.getElementById(fontId)) {
-      const link = document.createElement("link");
-      link.id = fontId;
-      link.rel = "stylesheet";
-      link.href =
-        "https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap";
-      document.head.appendChild(link);
-    }
-  }, []);
+const links = {
+  github: 'https://github.com/shubhamsaini-commits',
+  linkedin: 'https://linkedin.com/in/shubham-saini-630502379',
+  leetcode: 'https://leetcode.com/u/shubham_commits/',
+  email: 'mailto:shubham.saini.dev.cse@gmail.com',
+  resume: '/Shubham-Saini-Resume.docx',
 }
 
-/* ============================================================
-   LENIS SMOOTH SCROLL  (singleton)
-   ============================================================ */
-function useLenis() {
-  useEffect(() => {
-    const lenis = new Lenis({ lerp: 0.09, smooth: true });
-    const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
-    requestAnimationFrame(raf);
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.lagSmoothing(0);
-    return () => lenis.destroy();
-  }, []);
-}
+const proof = [
+  { value: '30+', label: 'requirements cross-checked' },
+  { value: '<2s', label: 'to process a 5 MB VCF' },
+  { value: 'TOP 250', label: 'of 10,000+ ambassadors' },
+  { value: '500+', label: 'TEDx attendees served' },
+]
 
-/* ============================================================
-   CUSTOM CURSOR
-   ============================================================ */
-function Cursor() {
-  const dotRef  = useRef();
-  const ringRef = useRef();
+const projects = [
+  {
+    id: '01',
+    name: 'EPCmind',
+    eyebrow: 'DOCUMENT INTELLIGENCE / 2026',
+    thesis: 'Turns a fragmented EPC document stack into one source of truth.',
+    description:
+      'A retrieval and compliance system for data-centre EPC teams. It ingests specifications, submittals, RFIs and schedules, then returns cited answers and severity-ranked deviations.',
+    stack: ['React', 'FastAPI', 'ChromaDB', 'Gemini'],
+    metrics: [
+      ['30+', 'requirements checked'],
+      ['03', 'document formats'],
+      ['RAG', 'cited answers'],
+    ],
+    live: 'https://epcmind.netlify.app/',
+    code: 'https://github.com/shubhamsaini-commits/EPCmind',
+    visual: 'epc',
+  },
+  {
+    id: '02',
+    name: 'MediBuddy',
+    eyebrow: 'PHARMACOGENOMICS / 2026',
+    thesis: 'Makes genetic drug-safety guidance legible, fast and private.',
+    description:
+      'A full-stack application that parses VCF files and translates CPIC guidance into clear safe, adjust-dosage or avoid recommendations—with automatic deletion after processing.',
+    stack: ['React', 'FastAPI', 'MongoDB', 'CPIC'],
+    metrics: [
+      ['<2s', 'for a 5 MB file'],
+      ['ZERO', 'user data retained'],
+      ['03', 'safety classes'],
+    ],
+    live: 'https://medi-buddyy.netlify.app/',
+    code: 'https://github.com/shubhamsaini-commits/Medi-buddy',
+    visual: 'med',
+  },
+]
 
-  useEffect(() => {
-    let mx = 0, my = 0, rx = 0, ry = 0;
-    const dot  = dotRef.current;
-    const ring = ringRef.current;
+const experience = [
+  {
+    period: 'JUL 2026 — NOW',
+    role: 'Algorithm Design Intern',
+    org: 'Haryana State Higher Education Council',
+    detail:
+      'Research, academic writing and digital content development for the IKS Algorithm Designing and Problem Solving initiative, guided by Dr. Girdhar Gopal.',
+  },
+  {
+    period: 'OCT 2025 — NOW',
+    role: 'Frontend Developer',
+    org: 'TEDxSVSU Tech Team',
+    detail:
+      'Designed and shipped the official event site under a tight deadline. The production experience served 500+ attendees on event day.',
+    href: 'https://tedxsvsu.in/',
+  },
+  {
+    period: 'TECH TEAM',
+    role: 'Organising Team Member',
+    org: 'HackersCult',
+    detail:
+      'Supports technical logistics for Hacknite, a national-level hackathon, and contributed to the official HackersCult website.',
+    href: 'https://hackerscult.online',
+  },
+]
 
-    const onMove = (e) => { mx = e.clientX; my = e.clientY; };
-    document.addEventListener("mousemove", onMove);
+const skillGroups = [
+  {
+    number: 'A',
+    title: 'Interfaces',
+    lead: 'Clear, fast product surfaces.',
+    items: ['React.js', 'JavaScript ES6+', 'HTML5 / CSS3', 'Tailwind CSS'],
+  },
+  {
+    number: 'B',
+    title: 'Systems',
+    lead: 'Reliable backends and APIs.',
+    items: ['Python', 'FastAPI', 'Django', 'REST APIs', 'MongoDB'],
+  },
+  {
+    number: 'C',
+    title: 'Intelligence',
+    lead: 'AI grounded in source material.',
+    items: ['RAG pipelines', 'Gemini API', 'Claude API', 'ChromaDB', 'Document ingestion'],
+  },
+  {
+    number: 'D',
+    title: 'Delivery',
+    lead: 'From commit to production.',
+    items: ['Git / GitHub', 'GitHub Actions', 'Netlify', 'Render', 'Agile workflows'],
+  },
+]
 
-    let rafId;
-    const tick = () => {
-      rx += (mx - rx) * 0.09;
-      ry += (my - ry) * 0.09;
-      dot.style.left  = mx + "px";
-      dot.style.top   = my + "px";
-      ring.style.left = rx + "px";
-      ring.style.top  = ry + "px";
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
+const recognition = [
+  {
+    index: 'R/01',
+    title: '1st Place — CSS Battle',
+    meta: 'TECHMATE 2026 · PW INSTITUTE OF INNOVATION',
+    href: 'https://drive.google.com/file/d/1P7OVfQ1wPxti-xuG3lefaW_AsGy337J5/view?usp=sharing',
+  },
+  {
+    index: 'R/02',
+    title: 'Smart India Hackathon',
+    meta: '2025 INTERNAL ROUND · SELECTED AMONG 50+ TEAMS',
+  },
+  {
+    index: 'R/03',
+    title: "RIFT'26 Offline Round",
+    meta: 'SELECTED AMONG 8,000+ PARTICIPANTS · 4 CITIES',
+  },
+  {
+    index: 'R/04',
+    title: 'Google Student Ambassador',
+    meta: 'TOP 250 OF 10,000+ NATIONALLY',
+    href: 'https://drive.google.com/file/d/1GclQsm-bM_DszRS5xsfY5D2gfq0o5FzC/view?usp=drivesdk',
+  },
+]
 
-    const grow = () => document.body.classList.add("cursor-grow");
-    const shrink = () => document.body.classList.remove("cursor-grow");
-    const targets = document.querySelectorAll("a, button, .proj-card, .mag-btn, .nav-cta");
-    targets.forEach((el) => {
-      el.addEventListener("mouseenter", grow);
-      el.addEventListener("mouseleave", shrink);
-    });
-
-    return () => {
-      document.removeEventListener("mousemove", onMove);
-      cancelAnimationFrame(rafId);
-    };
-  }, []);
-
+function ExternalLink({ href, children, className = '', ...props }) {
   return (
-    <>
-      <div className="c-dot"  ref={dotRef}  />
-      <div className="c-ring" ref={ringRef} />
-    </>
-  );
+    <a className={className} href={href} target="_blank" rel="noreferrer" {...props}>
+      {children}
+    </a>
+  )
 }
 
-/* ============================================================
-   LOADER
-   ============================================================ */
-function Loader({ onDone }) {
-  const loaderRef = useRef();
-  const numRef    = useRef();
-  const fillRef   = useRef();
-
-  useEffect(() => {
-    let count = 0;
-    const iv = setInterval(() => {
-      count += Math.floor(Math.random() * 4) + 1;
-      if (count >= 100) count = 100;
-      numRef.current.textContent  = String(count).padStart(2, "0");
-      fillRef.current.style.width = count + "%";
-      if (count >= 100) {
-        clearInterval(iv);
-        setTimeout(() => {
-          const tl = gsap.timeline({ onComplete: onDone });
-          tl.to(numRef.current, { yPercent: -110, opacity: 0, duration: 0.45, ease: "power3.in" })
-            .set(loaderRef.current, { clipPath: "circle(150% at 50% 50%)" })
-            .to(loaderRef.current, {
-              clipPath: "circle(0% at 50% 50%)",
-              duration: 1.0,
-              ease: "power4.inOut",
-            });
-        }, 300);
-      }
-    }, 26);
-    return () => clearInterval(iv);
-  }, [onDone]);
-
-  return (
-    <div className="loader" ref={loaderRef}>
-      <div className="loader-num" ref={numRef}>00</div>
-      <div className="loader-track">
-        <div className="loader-fill" ref={fillRef} />
+function ProjectDiagram({ type }) {
+  if (type === 'epc') {
+    return (
+      <div className="project-diagram epc-diagram" aria-hidden="true">
+        <div className="diagram-label">INGEST / PARSE / GROUND / VERIFY</div>
+        <div className="doc-stack">
+          <span>SPEC</span>
+          <span>RFI</span>
+          <span>XLSX</span>
+        </div>
+        <div className="data-rail">
+          {Array.from({ length: 7 }, (_, index) => (
+            <i key={index} />
+          ))}
+        </div>
+        <div className="answer-node">
+          <small>GROUNDED OUTPUT</small>
+          <strong>CITED / 94%</strong>
+          <span>Deviation severity: HIGH</span>
+        </div>
       </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   NAV
-   ============================================================ */
-function Nav() {
-  const navRef = useRef();
-
-  useEffect(() => {
-    gsap.to(navRef.current, { y: 0, duration: 0.8, delay: 2.5, ease: "power3.out" });
-  }, []);
+    )
+  }
 
   return (
-    <nav className="nav" ref={navRef}>
-      <div className="nav-logo">
-        <span style={{color: "#ccff00"}}>
-          {"<S.S/>"}
-        </span>
-      </div>
-      <div className="nav-links">
-        {["About", "Work", "Skills", "Contact"].map((l) => (
-          <a key={l} href={"#" + l.toLowerCase()}>{l}</a>
-        ))}
-      </div>
-      <a className="nav-cta" href={`mailto:${DATA.email}`}>Hire Me</a>
-    </nav>
-  );
-}
-
-/* ============================================================
-   HERO
-   ============================================================ */
-function Hero() {
-  const sectionRef = useRef();
-  const orb1Ref    = useRef();
-  const orb2Ref    = useRef();
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ delay: 0.15 });
-      tl.to(".hero-word",  { yPercent: 0, duration: 1.0, stagger: 0.07, ease: "power4.out" })
-        .to(".hero-tag",   { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, "-=0.6")
-        .to(".hero-desc",  { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, "-=0.5")
-        .to(".hero-scroll",{ opacity: 1, duration: 0.6 }, "-=0.3");
-    }, sectionRef);
-
-    // Mouse parallax on orbs
-    const onMouseMove = (e) => {
-      const rx = (e.clientX / window.innerWidth  - 0.5) * 28;
-      const ry = (e.clientY / window.innerHeight - 0.5) * 28;
-      gsap.to(orb1Ref.current, { x: rx * 1.2,  y: ry * 1.2,  duration: 1.2, ease: "power2.out" });
-      gsap.to(orb2Ref.current, { x: -rx * 0.8, y: -ry * 0.8, duration: 1.4, ease: "power2.out" });
-    };
-    window.addEventListener("mousemove", onMouseMove);
-
-    return () => {
-      ctx.revert();
-      window.removeEventListener("mousemove", onMouseMove);
-    };
-  }, []);
-
-  const words = [`${DATA.name} ${DATA.surname}`, DATA.role];
-
-  return (
-    <section className="hero" id="hero" ref={sectionRef}>
-      <div className="hero-noise" />
-      <div className="hero-orb orb-1" ref={orb1Ref} />
-      <div className="hero-orb orb-2" ref={orb2Ref} />
-
-      <div className="hero-tag">{DATA.tag}</div>
-
-      <h1 className="hero-headline">
-      <div  style={{
-        fontSize : "2.5rem"
-      }}>Hii I'm</div>
-        {words.map((line, i) => (
-          <span className="hero-line" key={i}>
-            {line.split(" ").map((word, j) => (
-              <span className="hero-word" key={j}>{word}&nbsp;</span>
-            ))}
+    <div className="project-diagram med-diagram" aria-hidden="true">
+      <div className="diagram-label">VCF / ANALYSE / CLASSIFY / DELETE</div>
+      <div className="gene-sequence">
+        {'ACGTTCGATCAGTGCA'.split('').map((letter, index) => (
+          <span key={`${letter}-${index}`} className={index === 7 ? 'is-hit' : ''}>
+            {letter}
           </span>
         ))}
-      </h1>
-
-      <div className="hero-bottom">
-        <p
-          className="hero-desc"
-          dangerouslySetInnerHTML={{ __html: DATA.heroDesc }}
-        />
-        <div className="hero-scroll">
-          <div className="scroll-line" />
-          <span>Scroll</span>
-        </div>
       </div>
-    </section>
-  );
+      <div className="safety-result">
+        <div>
+          <small>VARIANT</small>
+          <strong>CYP2C19</strong>
+        </div>
+        <span className="result-pill">ADJUST DOSAGE</span>
+      </div>
+      <div className="privacy-note">AUTO DELETE / ZERO RETENTION</div>
+    </div>
+  )
 }
 
-
-function About() {
-  const ref = useRef();
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Scroll-scrubbed paragraph opacity
-      document.querySelectorAll(".about-para").forEach((el) => {
-        gsap.fromTo(
-          el,
-          { opacity: 0.15 },
-          {
-            opacity: 1,
-            scrollTrigger: {
-              trigger: el,
-              start: "top 72%",
-              end:   "bottom 38%",
-              scrub: true,
-            },
-          }
-        );
-      });
-
-      gsap.from([".about-left .eyebrow", ".about-left .section-title"], {
-        opacity: 0, y: 36,
-        stagger: 0.14, duration: 0.8,
-        scrollTrigger: { trigger: ".about-left", start: "top 75%" },
-      });
-    }, ref);
-    return () => ctx.revert();
-  }, []);
-
-  return (
-    <section className="about" id="about" ref={ref}>
-      <div className="about-grid">
-        {/* Sticky left */}
-        <div className="about-left">
-          <div className="eyebrow">About Me</div>
-          <h2 className="section-title">
-            Crafting<br />digital<br />futures.
-          </h2>
-          <div className="about-ghost">02</div>
-        </div>
-
-        {/* Scrolling right */}
-        <div className="about-right">
-          {DATA.aboutParas.map((p, i) => (
-            <p
-              key={i}
-              className="about-para"
-              dangerouslySetInnerHTML={{ __html: p }}
-            />
-          ))}
-          <div className="about-divider" />
-          <div className="stats">
-            {DATA.stats.map((s, i) => (
-              <div key={i}>
-                <div className="stat-val">{s.val}</div>
-                <div className="stat-lab">{s.lab}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ============================================================
-   PROJECTS  (horizontal scroll via ScrollTrigger pin + scrub)
-   ============================================================ */
-function Projects() {
-  const outerRef = useRef();
-  const trackRef = useRef();
+function App() {
+  const appRef = useRef(null)
+  const progressRef = useRef(null)
+  const [copied, setCopied] = useState(false)
+  const year = new Date().getFullYear()
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      const track     = trackRef.current;
-      const isMobile  = window.innerWidth <= 768;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return undefined
 
-      if (!isMobile) {
-        const totalMove = track.scrollWidth - window.innerWidth;
-        gsap.to(track, {
-          x: -totalMove,
-          ease: "none",
+    const lenis = new Lenis({
+      duration: 1.05,
+      smoothWheel: true,
+      wheelMultiplier: 0.9,
+    })
+
+    const update = (time) => lenis.raf(time * 1000)
+    lenis.on('scroll', ScrollTrigger.update)
+    gsap.ticker.add(update)
+    gsap.ticker.lagSmoothing(0)
+
+    return () => {
+      gsap.ticker.remove(update)
+      lenis.destroy()
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return undefined
+
+    const context = gsap.context(() => {
+      const intro = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      intro
+        .from('.site-header', { y: -28, opacity: 0, duration: 0.7 })
+        .from('.hero-kicker', { y: 20, opacity: 0, duration: 0.55 }, '-=0.35')
+        .from(
+          '.hero-line > span',
+          { yPercent: 120, rotate: 2, duration: 0.9, stagger: 0.1 },
+          '-=0.3',
+        )
+        .from('.hero-support > *', { y: 18, opacity: 0, duration: 0.6, stagger: 0.08 }, '-=0.5')
+        .from('.cinematic-hud', { opacity: 0, duration: 0.8 }, '-=0.65')
+
+      const heroStory = gsap.timeline({
+        scrollTrigger: {
+          trigger: '.cinematic-hero',
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.65,
+        },
+      })
+
+      heroStory
+        .to('.hero-intro', { autoAlpha: 0, yPercent: -12, duration: 0.14, ease: 'none' }, 0.08)
+        .fromTo(
+          '.hero-beat-input',
+          { autoAlpha: 0, xPercent: 8 },
+          { autoAlpha: 1, xPercent: 0, duration: 0.12, ease: 'none' },
+          0.22,
+        )
+        .to('.hero-beat-input', { autoAlpha: 0, xPercent: -6, duration: 0.1, ease: 'none' }, 0.4)
+        .fromTo(
+          '.hero-beat-system',
+          { autoAlpha: 0, xPercent: -8 },
+          { autoAlpha: 1, xPercent: 0, duration: 0.12, ease: 'none' },
+          0.48,
+        )
+        .to('.hero-beat-system', { autoAlpha: 0, xPercent: 6, duration: 0.1, ease: 'none' }, 0.66)
+        .fromTo(
+          '.hero-beat-output',
+          { autoAlpha: 0, scale: 0.88 },
+          { autoAlpha: 1, scale: 1, duration: 0.13, ease: 'none' },
+          0.73,
+        )
+        .to('.hero-beat-output', { autoAlpha: 0, yPercent: -10, duration: 0.08, ease: 'none' }, 0.96)
+        .fromTo(
+          '.cinematic-progress-fill',
+          { scaleX: 0 },
+          { scaleX: 1, duration: 1, ease: 'none' },
+          0,
+        )
+
+      gsap.utils.toArray('[data-reveal]').forEach((element) => {
+        gsap.from(element, {
+          y: 42,
+          opacity: 0,
+          duration: 0.9,
+          ease: 'power3.out',
           scrollTrigger: {
-            trigger:       outerRef.current,
-            start:         "top top",
-            end:           () => `+=${totalMove * 1.3}`,
-            scrub:         1.1,
-            pin:           ".projects-sticky",
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
+            trigger: element,
+            start: 'top 86%',
+            once: true,
           },
-        });
-      }
+        })
+      })
 
-      gsap.from(".projects-header", {
-        opacity: 0, y: 28,
-        scrollTrigger: { trigger: outerRef.current, start: "top 80%" },
-      });
-    }, outerRef);
-    return () => ctx.revert();
-  }, []);
+      gsap.utils.toArray('.project-card').forEach((card) => {
+        gsap.from(card, {
+          clipPath: 'inset(0 0 100% 0)',
+          duration: 1.1,
+          ease: 'power4.inOut',
+          scrollTrigger: { trigger: card, start: 'top 80%', once: true },
+        })
+      })
+
+      gsap.to(progressRef.current, {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: { start: 0, end: 'max', scrub: 0.15 },
+      })
+    }, appRef)
+
+    return () => context.revert()
+  }, [])
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText('shubham.saini.dev.cse@gmail.com')
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      window.location.href = links.email
+    }
+  }
 
   return (
-    <div className="projects-outer" id="work" ref={outerRef}>
-      <div className="projects-sticky">
-        <div className="projects-header">
-          <div>
-            <div className="eyebrow">Selected Work</div>
-            <h2 className="section-title" style={{ fontSize: "clamp(26px,3.2vw,48px)" }}>
-              Featured Projects
-            </h2>
-          </div>
-          <div className="proj-count">
-            <strong>{String(DATA.projects.length).padStart(2, "0")}</strong> projects
-          </div>
-        </div>
+    <div className="app" ref={appRef}>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <div className="scroll-progress" ref={progressRef} aria-hidden="true" />
 
-        <div className="projects-track" ref={trackRef}>
-          {DATA.projects.map((p, i) => (
-            <div className="proj-card" key={i}>
-              {/* ✏️ Replace proj-img div with <img src="..." alt={p.name}/> */}
-              <div
-                className="proj-img"
-                style={{ background: p.bg }}
-              >
-                <span
-                  className="proj-letter"
-                  style={{ WebkitTextStroke: `2px ${p.accent}`, color: "transparent" }}
-                >
-                  {p.letter}
-                </span>
-              </div>
-              <div className="proj-body">
-                <div className="proj-tags">
-                  {p.tags.map((t, j) => <span className="proj-tag" key={j}>{t}</span>)}
-                </div>
-                <div className="proj-name" style={{ color: p.accent }}>{p.name}</div>
-                <p className="proj-desc">{p.desc}</p>
-                <a className="proj-link" href={p.link} target="_blank" rel="noreferrer">
-                  View Project
-                </a>
+      <header className="site-header">
+        <a className="brand" href="#top" aria-label="Shubham Saini — home">
+          <span>SS</span>
+          <small>FULL-STACK / AI SYSTEMS</small>
+        </a>
+        <nav className="main-nav" aria-label="Primary navigation">
+          <a href="#work">Work</a>
+          <a href="#about">About</a>
+          <a href="#recognition">Recognition</a>
+        </nav>
+        <a className="header-contact" href="#contact">
+          Start a conversation <ArrowUpRight size={15} strokeWidth={2.5} />
+        </a>
+      </header>
+
+      <main id="main">
+        <section className="cinematic-hero" id="top" aria-label="Shubham Saini — full-stack and AI systems portfolio">
+          <div className="cinematic-sticky">
+            <Suspense fallback={<div className="foundry-fallback" aria-hidden="true" />}>
+              <FoundryScene />
+            </Suspense>
+
+            <div className="foundry-grid" aria-hidden="true">
+              <i /><i /><i /><i />
+            </div>
+
+            <div className="hero-intro">
+              <p className="hero-kicker">
+                <span className="status-dot" /> Palwal, India · Available for ambitious work
+              </p>
+              <h1 className="hero-title" aria-label="I build software that makes complex things useful">
+                <span className="hero-line"><span>I BUILD</span></span>
+                <span className="hero-line"><span>SOFTWARE THAT</span></span>
+                <span className="hero-line hero-line-accent"><span>MAKES COMPLEX</span></span>
+                <span className="hero-line"><span>THINGS USEFUL.</span></span>
+              </h1>
+              <div className="hero-support">
+                <p>
+                  I’m Shubham Saini—a computer science student building full-stack products and AI systems that turn difficult information into clear action.
+                </p>
               </div>
             </div>
+
+            <div className="hero-beat hero-beat-input">
+              <span className="hero-beat-index">01 / WHO I AM</span>
+              <h2>I’m Shubham.<br /><em>I build across the stack.</em></h2>
+              <p>A computer science student from Palwal, India—drawn to products where software makes hard information easier to act on.</p>
+            </div>
+
+            <div className="hero-beat hero-beat-system">
+              <span className="hero-beat-index">02 / HOW I WORK</span>
+              <div className="beat-command" aria-hidden="true">
+                <span>QUESTION</span><i />
+                <span>BUILD</span><i />
+                <span>REFINE</span>
+              </div>
+              <h2>Curious by default.<br /><em>Precise on purpose.</em></h2>
+              <p>I move from interface to API to AI, then keep iterating until the whole experience feels clear, fast and useful.</p>
+            </div>
+
+            <div className="hero-beat hero-beat-output">
+              <span className="hero-beat-index">03 / THE MINDSET</span>
+              <h2>STUDENT TITLE.<br /><em>BUILDER MINDSET.</em></h2>
+              <p>Always learning. Always shipping.</p>
+            </div>
+
+            <div className="cinematic-hud" aria-hidden="true">
+              <span>SHUBHAM SAINI / SYSTEMS 2026</span>
+              <div className="cinematic-progress"><i className="cinematic-progress-fill" /></div>
+              <span>SCROLL / ENTER THE FOUNDRY ↓</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="hero-exit-actions" aria-label="Portfolio actions">
+          <span>THE FOUNDRY OPENS INTO THE WORK / 2026</span>
+          <div className="hero-actions">
+            <a className="button button-solid" href="#work">
+              Explore the systems <ArrowDown size={17} />
+            </a>
+            <a className="button button-plain" href={links.resume} download>
+              <Download size={17} /> Download résumé
+            </a>
+          </div>
+        </section>
+
+        <section className="proof-strip" aria-label="Selected impact metrics">
+          {proof.map((item, index) => (
+            <div className="proof-item" key={item.value} data-reveal>
+              <span className="proof-index">0{index + 1}</span>
+              <strong>{item.value}</strong>
+              <p>{item.label}</p>
+            </div>
           ))}
-          <div style={{ flexShrink: 0, width: "5vw" }} />
-        </div>
-      </div>
-    </div>
-  );
-}
+        </section>
 
-/* ============================================================
-   SKILLS MARQUEE  (dual rows, CSS animation)
-   ============================================================ */
-function Skills() {
-  const half  = Math.ceil(DATA.skills.length / 2);
-  const row1  = DATA.skills.slice(0, half);
-  const row2  = DATA.skills.slice(half);
+        <section className="manifesto-section" id="about">
+          <div className="section-tag" data-reveal>
+            <span>00</span>
+            <p>OPERATING PRINCIPLE</p>
+          </div>
+          <div className="manifesto-copy" data-reveal>
+            <p className="manifesto-lead">
+              Not technology for the sake of technology. I build systems that find the signal, protect the person and ship into the real world.
+            </p>
+            <div className="manifesto-note">
+              <span className="mono-label">CURRENT FOCUS</span>
+              <p>Full-stack web engineering, source-grounded AI and interfaces for complex domains.</p>
+            </div>
+          </div>
+        </section>
 
-  // Duplicate each row for seamless looping
-  const renderRow = (skills, id, reverse = false) => {
-    const items = [...skills, ...skills]; // duplicate
-    return (
-      <div className="marquee-row" key={id}>
-        <div
-          className="marquee-track"
-          style={{
-            animation: `marquee${reverse ? "R" : ""} ${skills.length * 4}s linear infinite`,
-          }}
-        >
-          {items.map((s, i) => (
-            <span className="m-item" key={i}>
-              {s}
-              <span className="m-dot" />
-            </span>
-          ))}
-        </div>
-      </div>
-    );
-  };
+        <section className="work-section" id="work">
+          <div className="section-heading" data-reveal>
+            <div>
+              <span className="section-number">01 / SELECTED SYSTEMS</span>
+              <h2>Built to<br />do real work.</h2>
+            </div>
+            <p>
+              Two production-minded applications where interface, backend and intelligence work as one system.
+            </p>
+          </div>
 
-  // Inject keyframes once
-  useEffect(() => {
-    const id = "marquee-keyframes";
-    if (document.getElementById(id)) return;
-    const style = document.createElement("style");
-    style.id = id;
-    style.textContent = `
-      @keyframes marquee  { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-      @keyframes marqueeR { from { transform: translateX(-50%); } to { transform: translateX(0); } }
-    `;
-    document.head.appendChild(style);
-  }, []);
-
-  return (
-    <section className="skills" id="skills">
-      {renderRow(row1, "r1", false)}
-      {renderRow(row2, "r2", true)}
-    </section>
-  );
-}
-
-/* ============================================================
-   CONTACT  (curtain reveal + magnetic button)
-   ============================================================ */
-function Contact() {
-  const sectionRef = useRef();
-  const btnRef     = useRef();
-
-  // Section reveal
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from(".contact-word", {
-        yPercent: 115,
-        duration: 1.1,
-        stagger:  0.09,
-        ease:     "power4.out",
-        scrollTrigger: { trigger: ".contact-big", start: "top 82%" },
-      });
-      gsap.from(".contact-row", {
-        opacity: 0, y: 36,
-        duration: 0.8,
-        scrollTrigger: { trigger: ".contact-row", start: "top 88%" },
-      });
-    }, sectionRef);
-    return () => ctx.revert();
-  }, []);
-
-  // Magnetic button
-  useEffect(() => {
-    const btn    = btnRef.current;
-    const RADIUS = 65;
-
-    const onMove = (e) => {
-      const r    = btn.getBoundingClientRect();
-      const cx   = r.left + r.width  / 2;
-      const cy   = r.top  + r.height / 2;
-      const dx   = e.clientX - cx;
-      const dy   = e.clientY - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist < RADIUS) {
-        const pull = (RADIUS - dist) / RADIUS;
-        gsap.to(btn, { x: dx * pull * 0.42, y: dy * pull * 0.42, duration: 0.3, ease: "power2.out" });
-      } else {
-        gsap.to(btn, { x: 0, y: 0, duration: 0.6, ease: "elastic.out(1,0.4)" });
-      }
-    };
-    window.addEventListener("mousemove", onMove);
-    return () => window.removeEventListener("mousemove", onMove);
-  }, []);
-
-  const lines = ["LET'S", "BUILD", "SOMETHING"];
-
-  return (
-    <section className="contact" id="contact" ref={sectionRef}>
-      <div className="contact-orb" />
-
-      <div className="contact-big">
-        {lines.map((w, i) => (
-          <span className="contact-line" key={i}>
-            <span className="contact-word">{w}&nbsp;</span>
-          </span>
-        ))}
-        <span className="contact-line">
-          <span className="contact-word contact-accent">GREAT.</span>
-        </span>
-      </div>
-
-      <div className="contact-row">
-        <div className="contact-left">
-          <a className="mag-btn" ref={btnRef} href={`mailto:${DATA.email}`}>
-            ✉&nbsp; {DATA.email}
-          </a>
-          <div className="social-row">
-            {DATA.social.map((s, i) => (
-              <a key={i} className="soc-link" href={s.href} target="_blank" rel="noreferrer">
-                {s.label}
-              </a>
+          <div className="projects-list">
+            {projects.map((project) => (
+              <article className={`project-card project-${project.visual}`} key={project.name}>
+                <div className="project-topline">
+                  <span>{project.id}</span>
+                  <p>{project.eyebrow}</p>
+                  <span>CASE STUDY</span>
+                </div>
+                <div className="project-layout">
+                  <div className="project-copy">
+                    <h3>{project.name}</h3>
+                    <p className="project-thesis">{project.thesis}</p>
+                    <p className="project-description">{project.description}</p>
+                    <ul className="stack-list" aria-label={`${project.name} technology stack`}>
+                      {project.stack.map((item) => <li key={item}>{item}</li>)}
+                    </ul>
+                    <div className="project-links">
+                      <ExternalLink className="project-link project-link-primary" href={project.live}>
+                        Open live system <ArrowUpRight size={17} />
+                      </ExternalLink>
+                      <ExternalLink className="project-link" href={project.code}>
+                        <FileText size={17} /> Source code
+                      </ExternalLink>
+                    </div>
+                  </div>
+                  <div className="project-visual">
+                    <ProjectDiagram type={project.visual} />
+                    <div className="project-metrics">
+                      {project.metrics.map(([value, label]) => (
+                        <div key={label}>
+                          <strong>{value}</strong>
+                          <span>{label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </article>
             ))}
           </div>
-        </div>
 
-        <div className="contact-right">
-          <p>
-            <strong>Let's collaborate</strong> I'm currently a first year B.tech student seeking frontend develoment internships.
-            I'm looking for opportunities to apply my skills in <strong>React</strong> and <strong>UI UX</strong>
-            design to real world products.
-          </p>
-        </div>
-      </div>
+          <div className="field-work" data-reveal>
+            <div className="field-work-heading">
+              <span>03—04</span>
+              <h3>Built with teams.<br />Shipped for people.</h3>
+            </div>
+            <div className="field-work-grid">
+              <ExternalLink href="https://tedxsvsu.in/" className="field-card">
+                <span className="mono-label">TEDxSVSU / FRONTEND</span>
+                <strong>Event experience for 500+ attendees.</strong>
+                <p>HTML, CSS, JavaScript, Vanta.js</p>
+                <ArrowUpRight />
+              </ExternalLink>
+              <ExternalLink href="https://hackerscult.online" className="field-card field-card-dark">
+                <span className="mono-label">HACKERSCULT / ORGANISING TEAM</span>
+                <strong>Technical work for a national hackathon community.</strong>
+                <p>Website development, event logistics</p>
+                <ArrowUpRight />
+              </ExternalLink>
+            </div>
+          </div>
+        </section>
 
-      <div className="footer-bar">
-        <span className="footer-copy">
-          © 2025 SHUBHAM {DATA.surname}. Designed &amp; built with obsession.
-        </span>
-        <a className="footer-top" href="#hero">↑ Back to top</a>
-      </div>
-    </section>
-  );
+        <section className="experience-section">
+          <div className="section-heading section-heading-dark" data-reveal>
+            <div>
+              <span className="section-number">02 / FIELD LOG</span>
+              <h2>Learning by<br />shipping.</h2>
+            </div>
+            <p>A working timeline across engineering, research and community.</p>
+          </div>
+          <div className="experience-list">
+            {experience.map((item, index) => (
+              <article className="experience-row" key={item.org} data-reveal>
+                <span className="experience-index">0{index + 1}</span>
+                <p className="experience-period">{item.period}</p>
+                <div className="experience-title">
+                  <h3>{item.role}</h3>
+                  <p>{item.org}</p>
+                </div>
+                <p className="experience-detail">{item.detail}</p>
+                {item.href ? (
+                  <ExternalLink href={item.href} className="round-link" aria-label={`Visit ${item.org}`}>
+                    <ArrowUpRight />
+                  </ExternalLink>
+                ) : <span className="round-link round-link-static">—</span>}
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="skills-section">
+          <div className="section-heading" data-reveal>
+            <div>
+              <span className="section-number">03 / CAPABILITY MAP</span>
+              <h2>One stack.<br />Four layers.</h2>
+            </div>
+            <p>I work across the product surface, the system underneath it and the delivery path into production.</p>
+          </div>
+          <div className="skills-grid">
+            {skillGroups.map((group) => (
+              <article className="skill-card" key={group.title} data-reveal>
+                <div className="skill-card-head">
+                  <span>{group.number}</span>
+                  <h3>{group.title}</h3>
+                </div>
+                <p>{group.lead}</p>
+                <ul>
+                  {group.items.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="recognition-section" id="recognition">
+          <div className="recognition-intro" data-reveal>
+            <span className="section-number">04 / RECOGNITION</span>
+            <h2>Proof outside<br />the codebase.</h2>
+            <p>Competition, community and selection under pressure.</p>
+          </div>
+          <div className="recognition-list">
+            {recognition.map((item) => {
+              const content = (
+                <>
+                  <span>{item.index}</span>
+                  <strong>{item.title}</strong>
+                  <p>{item.meta}</p>
+                  {item.href ? <ArrowUpRight /> : <span className="recognition-mark">★</span>}
+                </>
+              )
+              return item.href ? (
+                <ExternalLink className="recognition-row" href={item.href} key={item.index}>
+                  {content}
+                </ExternalLink>
+              ) : (
+                <div className="recognition-row" key={item.index}>{content}</div>
+              )
+            })}
+          </div>
+        </section>
+
+        <section className="education-section">
+          <div className="education-number" aria-hidden="true">8.14</div>
+          <div className="education-copy" data-reveal>
+            <span className="section-number">05 / EDUCATION</span>
+            <h2>Computer Science<br />in progress.</h2>
+            <div className="education-meta">
+              <div>
+                <strong>Shri Vishwakarma Skill University</strong>
+                <p>B.Tech · Computer Science Engineering</p>
+              </div>
+              <div>
+                <strong>2025—2029</strong>
+                <p>CGPA 8.14 / 10</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="contact-section" id="contact">
+          <div className="contact-aside" data-reveal>
+            <span className="status-dot status-dot-light" />
+            <p>Open to internships, collaborations and difficult problems.</p>
+          </div>
+          <div className="contact-main">
+            <span className="section-number">06 / MAKE CONTACT</span>
+            <h2 data-reveal>HAVE A DIFFICULT<br />PROBLEM? <em>GOOD.</em></h2>
+            <div className="contact-actions" data-reveal>
+              <a className="contact-email" href={links.email}>
+                <Mail />
+                <span>shubham.saini.dev.cse@gmail.com</span>
+                <ArrowUpRight />
+              </a>
+              <button className="copy-button" type="button" onClick={copyEmail} aria-live="polite">
+                {copied ? <Check size={18} /> : <Copy size={18} />}
+                {copied ? 'COPIED' : 'COPY EMAIL'}
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer">
+        <div className="footer-identity">
+          <strong>SHUBHAM SAINI</strong>
+          <p><MapPin size={15} /> Palwal, Haryana, India</p>
+        </div>
+        <div className="footer-links">
+          <ExternalLink href={links.github}><ArrowUpRight size={17} /> GitHub</ExternalLink>
+          <ExternalLink href={links.linkedin}><ArrowUpRight size={17} /> LinkedIn</ExternalLink>
+          <ExternalLink href={links.leetcode}><FileText size={17} /> LeetCode</ExternalLink>
+        </div>
+        <p className="footer-copy">© {year} · DESIGNED & BUILT WITH INTENT</p>
+      </footer>
+    </div>
+  )
 }
 
-/* ============================================================
-   APP ROOT
-   ============================================================ */
-export default function App() {
-  const [loaded, setLoaded] = useState(false);
-
-  useGlobalStyles();
-  useLenis();
-
-  const onLoaderDone = useCallback(() => {
-    setLoaded(true);
-    setTimeout(() => ScrollTrigger.refresh(), 300);
-  }, []);
-
-  return (
-    <>
-      <Cursor />
-      <Loader onDone={onLoaderDone} />
-      {loaded && (
-        <>
-          <Nav />
-          <Hero />
-          <About />
-          <Projects />
-          <Skills />
-          <Contact />
-        </>
-      )}
-    </>
-  );
-}
+export default App
