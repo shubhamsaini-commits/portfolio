@@ -1,38 +1,29 @@
 # Shubham Saini — Portfolio
 
-An editorial, motion-led personal portfolio built with React and plain JSX.
+A React and Vite portfolio with a photo journal, project engineering notes, experience and a downloadable résumé. It uses native scrolling, CSS motion, locally hosted fonts and Lucide icons.
 
-## Stack
+## Development
 
-- React + Vite
-- GSAP + ScrollTrigger
-- Lenis smooth scrolling
-- Three.js hero signal scene
-- Lucide interface icons
-
-## Local development
-
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-## Production build
+## Production
 
-```bash
+```sh
 npm run lint
 npm run build
+npm run preview
 ```
 
-The deployable output is generated in `dist/`. For Netlify, use `npm run build` as the build command and `dist` as the publish directory.
+Publish only `dist/`. On Netlify, use `npm run build` as the build command. If the public domain changes, update the canonical, social and structured data URLs in `index.html`.
 
-## Content and assets
+## Updating the site
 
-- Portfolio copy and project data: `src/App.jsx`
-- Visual system and responsive layout: `src/App.css`
-- Scroll-driven Three.js data foundry: `src/components/FoundryScene.jsx`
-- Social preview: `public/og.png`
-- Downloadable résumé: `public/Shubham-Saini-Resume.docx`
-- SEO and social metadata: `index.html`
-
-If the production domain changes, update the canonical and Open Graph URLs in `index.html` before deploying.
+- Edit the introduction, social profiles and contact details in `src/App.jsx`.
+- Add journal entries and import their photographs in `src/stories.js`. The first photo appears in the journal. Set `cover` to a different photo index for the opening stack. Set `sideways: true` on any gallery photo that needs a quarter turn counterclockwise.
+- Keep original photos and notes in `story-telling/`, outside `public/`. Vite bundles only imported photos. Git ignores raw text notes and the dev server blocks them.
+- Edit projects, roles, skills and education in `src/components/Work.jsx`. The project illustrations live in `src/components/ProjectArtwork.jsx`.
+- The portrait stack, journal viewer and decorative drawings live in `src/components/PhotoStack.jsx`, `Journey.jsx` and `Sketches.jsx`.
+- The published résumé and link preview are `public/Shubham-Saini-Resume.docx` and `public/og.png`.
