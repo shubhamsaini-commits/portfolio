@@ -15,7 +15,7 @@ const socials = {
   LinkedIn: 'https://linkedin.com/in/shubham-saini-630502379',
   LeetCode: 'https://leetcode.com/u/shubham_commits/',
 }
-const email = 'shubham.saini.dev.cse@gmail.com'
+const email = 'me@shubhamsaini.xyz'
 const resume = '/Shubham-Saini-Resume.docx'
 const navigation = { top: 'Home', journey: 'Journey', work: 'Projects', experience: 'Experience' }
 
