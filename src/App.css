@@ -281,7 +281,7 @@ h1 .underline { width: 99%; left: 0; transform: rotate(-2deg); }
   z-index: 1;
 }
 
-.sticker {
+.prints .sticker {
   width: 25%;
   position: absolute;
   bottom: 6%;

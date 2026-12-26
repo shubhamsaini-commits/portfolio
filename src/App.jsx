@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown, ArrowUp, ArrowUpRight, Check, CodeXml, Copy, Download, MapPin, Menu, X,
 } from 'lucide-react'
-import { LoopArrow, PaperPlane, Signature, SocialMark, Underline } from './components/Sketches.jsx'
+import { LoopArrow, PaperPlane, Signature, SocialMark, Sticker, Underline } from './components/Sketches.jsx'
 import { PhotoStack } from './components/PhotoStack.jsx'
 import { Journey } from './components/Journey.jsx'
 import { Experience, Projects } from './components/Work.jsx'
@@ -137,21 +137,49 @@ function Contact() {
   }
   return (
     <footer className="contact" id="contact">
-      <div className="wrap">
-        <p className="status"><span /> Open to internships and collaborations</p>
-        <h2>Let’s <em>talk<Underline /></em>.</h2>
-        <div className="contact-actions">
-          <a href={'mailto:' + email}>{email}<ArrowUpRight /></a>
-          <button className="arrow-button" type="button" aria-label={copied ? 'Email copied' : 'Copy email'} onClick={copyEmail}>
-            {copied ? <Check /> : <Copy />}
-          </button>
-          <span aria-live="polite">{copied && 'Copied!'}</span>
-        </div>
-        <PaperPlane />
-        <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Shubham Saini</span>
-          <Socials />
-          <a href="#top">Back to top <ArrowUp size={17} /></a>
+      <div className="footer-panel">
+        <div className="wrap">
+          <div className="footer-top">
+            <div className="footer-intro">
+              <h2>Let’s <em>talk</em>.<PaperPlane /></h2>
+              <div className="contact-actions">
+                <a href={'mailto:' + email}>{email}</a>
+                <button type="button" aria-label={copied ? 'Email copied' : 'Copy email'} onClick={copyEmail}>
+                  {copied ? <Check size={17} /> : <Copy size={17} />}
+                </button>
+                <span role="status">{copied && 'Copied!'}</span>
+              </div>
+              <Socials />
+            </div>
+            <nav aria-label="Explore">
+              <h3>Explore</h3>
+              <a href="#journey">My journey</a>
+              <a href="#experience">Experience</a>
+              <a href={resume} download>Résumé <Download size={15} /></a>
+            </nav>
+            <nav aria-label="Projects">
+              <h3>Projects</h3>
+              <a href="#aegis">AEGIS AI</a>
+              <a href="#medi">MediBuddy</a>
+              <a href={socials.GitHub + '?tab=repositories'} target="_blank" rel="noreferrer">
+                All repos <ArrowUpRight size={16} />
+              </a>
+            </nav>
+            <nav aria-label="Stories">
+              <h3>Stories</h3>
+              <a href="#techmate">CSS Battle</a>
+              <a href="#hacknite">Hacknite</a>
+              <a href="#devlympics">Devlympics</a>
+            </nav>
+          </div>
+          <div className="footer-name" aria-hidden="true">
+            <span>Shubham</span><Sticker /><em>Saini</em>
+          </div>
+          <div className="footer-bottom">
+            <span>© {new Date().getFullYear()} Shubham Saini</span>
+            <p className="status"><span /> Open to internships and collaborations</p>
+            <a href="#top">Back to top <ArrowUp size={16} /></a>
+          </div>
         </div>
       </div>
     </footer>

@@ -1,6 +1,6 @@
 # Shubham Saini — Portfolio
 
-A React and Vite portfolio with a photo journal, project engineering notes, experience and a downloadable résumé. It uses native scrolling, CSS motion, locally hosted fonts and Lucide icons.
+A React and Vite portfolio with a photo journal, project engineering notes, experience and a downloadable résumé. It uses locally hosted fonts and Lucide icons. Lenis smooths wheel scrolling and section jumps, keeps native touch scrolling and respects reduced motion preferences.
 
 ## Development
 

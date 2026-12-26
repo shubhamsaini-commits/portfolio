@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLenis } from 'lenis/react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Images, X } from 'lucide-react'
 import { stories } from '../stories.js'
 import { Underline } from './Sketches.jsx'
@@ -17,6 +18,7 @@ function Album({ story, open }) {
 }
 
 function Lightbox({ story, close }) {
+  const lenis = useLenis()
   const dialog = useRef(null)
   const pointer = useRef(null)
   const [index, setIndex] = useState(0)
@@ -26,9 +28,13 @@ function Lightbox({ story, close }) {
 
   useLayoutEffect(() => {
     const viewer = dialog.current
+    lenis?.stop()
     viewer.showModal()
-    return () => viewer.close()
-  }, [])
+    return () => {
+      viewer.close()
+      lenis?.start()
+    }
+  }, [lenis])
 
   return (
     <dialog

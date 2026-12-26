@@ -41,6 +41,8 @@
   .credentials { gap: 32px; grid-template-columns: 1fr 1fr; }
   .socials { gap: 20px; }
   .experience .section-intro { flex-wrap: wrap; }
+  .footer-top { grid-template-columns: 2.2fr repeat(3, 1fr); gap: 3%; }
+  .footer-bottom { font-size: 13px; }
 }
 
 @media (max-width: 760px) {
@@ -114,15 +116,16 @@
   .role h3 { margin-bottom: 6px; }
   .credentials { grid-template-columns: 1fr; padding-top: 38px; gap: 40px; }
   .credentials dl div { margin-top: 17px; }
-  .contact .status { font-size: 13px; }
-  .paper-plane { top: 36px; width: 25%; right: 0; }
-  .contact h2 { font-size: min(16vw, 100px); }
-  .contact-actions { gap: 11px; position: relative; }
-  .contact-actions > span { position: absolute; right: 0; top: 110%; font-size: 13px; }
-  .contact-actions a { font-size: min(4.55vw, 25px); gap: 5px; }
-  .contact-actions a svg { display: none; }
-  .footer-bottom { display: grid; grid-template-columns: 1fr auto; gap: 16px; font-size: 13px; }
-  .footer-bottom .socials { grid-row: 1; grid-column: 1 / -1; }
+  .footer-panel { padding-top: 38px; }
+  .footer-top { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 32px 8px; }
+  .footer-intro { grid-column: 1 / -1; }
+  .footer-intro h2 { font-size: clamp(44px, 12vw, 60px); }
+  .contact-actions { margin: 5px 0 14px; }
+  .footer-top h3 { margin: 0 0 8px; }
+  .footer-top nav a { font-size: clamp(13px, 3.6vw, 16px); gap: 5px; }
+  .footer-name { margin-block: 12cqi 8cqi; }
+  .footer-bottom { display: grid; grid-template-columns: 1fr auto; gap: 12px 6px; }
+  .footer-bottom .status { grid-column: 1 / -1; grid-row: 1; }
 }
 
 @media (max-width: 392px) {
@@ -143,5 +146,6 @@
   .project-actions .inline-link > svg:first-child { display: none; }
   .location svg { display: none; }
   .hero-end { font-size: 12px; }
-  .contact-actions { gap: 7px; }
+  .footer-bottom, .footer-top nav a { font-size: 12px; }
+  .footer-top h3 { font-size: 11px; }
 }
